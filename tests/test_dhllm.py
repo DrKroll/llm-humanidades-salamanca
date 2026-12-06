@@ -188,3 +188,85 @@ def test_load_texts_lee_tei_y_txt(tmp_path):
     assert [t.content.strip() for t in mios] == ["Hola mundo", "Érase una vez"]
     nb = json.loads((root / "notebooks/taller_llm/01_preparar_y_explorar_tus_textos.ipynb").read_text(encoding="utf-8"))
     assert any('"data/calderon/tei"' in "".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
+
+
+# ---------------------------------------------------------------- E3 · wiki LLM
+def _wiki(tmp_path):
+    from dhllm import wiki
+    w = wiki.crear_wiki(tmp_path / "w", wiki.llm_falso())
+    for f in w.anadir_demo():
+        w.ingest(f)
+    return w
+
+
+def test_wiki_ingest_query_y_lint_limpio(tmp_path):
+    w = _wiki(tmp_path)
+    assert "Segismundo" in w.titulos() and "[[Segismundo]]" in w.leer("index")
+    assert "] ingest | intro_vida_es_sueno.md" in w.leer("log")
+    r = w.query("¿Quién encierra a Segismundo?", guardar=True, mostrar=False)
+    assert "[fuente: raw/" in r and any(t.startswith("Consulta - ") for t in w.titulos())
+    inf = w.lint(mostrar=False)
+    assert inf["n_citas"] > 5 and not any(inf[k] for k in ("citas_rotas", "sin_fuente", "enlaces_rotos", "huerfanas"))
+
+
+def test_wiki_lint_detecta_errores(tmp_path):
+    w = _wiki(tmp_path)
+    p = w.paginas / "Segismundo.md"
+    txt = p.read_text(encoding="utf-8")
+    txt = txt.replace("«Por eso encierra a su hijo»", "«Por eso libera a su hijo»", 1)
+    txt += ("\n- Segismundo es en realidad hijo de Clotaldo y de una reina de Moscovia.\n"
+            "- Ver [[Página inventada]].\n- Dato falso [fuente: raw/intro_vida_es_sueno.md#L999 «nada»]\n"
+            "- Otro [fuente: raw/no_existe.txt#L1 «x»]\n")
+    p.write_text(txt, encoding="utf-8")
+    (w.paginas / "Suelta.md").write_text("# Suelta\n\nTipo: concepto\n", encoding="utf-8")
+    inf = w.lint(mostrar=False)
+    rotas = " ".join(inf["citas_rotas"])
+    assert "libera" in rotas and "999" in rotas and "no_existe" in rotas
+    assert len(inf["sin_fuente"]) == 1 and len(inf["enlaces_rotos"]) == 1 and inf["huerfanas"] == ["[[Suelta]]"]
+
+
+def test_wiki_raw_inmutable(tmp_path):
+    import pytest
+    w = _wiki(tmp_path)
+    otro = tmp_path / "intro_vida_es_sueno.md"
+    otro.write_text("otro contenido", encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        w.anadir_fuente(otro)
+
+
+def test_wiki_teatro_esqueleto_enriquecer_muestreo_zip(tmp_path):
+    import zipfile
+    w = _wiki(tmp_path)
+    w.esqueleto_obra()
+    seg = w.leer("Segismundo")
+    assert "876 versos" in seg and "[[Clotaldo]]" in seg and "príncipe" in seg and "#v78 «" in seg
+    w.enriquecer_obra("La vida es sueño")
+    assert "## Motivos" in w.leer("La vida es sueño")
+    inf = w.lint(contradicciones=True, mostrar=False)
+    assert not inf["citas_rotas"] and not inf["enlaces_rotos"] and inf["contradicciones"] == []
+    m = w.muestreo(5, semilla=0, mostrar=False)
+    assert len(m) == 5 and all(x["pasaje"].strip() for x in m)
+    with zipfile.ZipFile(w.exportar_zip(tmp_path / "w.zip")) as z:
+        nombres = z.namelist()
+    assert "w/AGENTS.md" in nombres and "w/wiki/index.md" in nombres and "w/wiki/Segismundo.md" in nombres
+
+
+def test_wiki_gemini_backend(monkeypatch):
+    """Simula google.colab.ai: el nombre del modelo llega a generate_text y «auto» elige un flash no lite."""
+    import sys
+    import types
+    from dhllm import wiki
+    llamadas = []
+    ai = types.SimpleNamespace(
+        list_models=lambda: ["google/gemini-2.5-flash-lite", "google/gemini-2.5-flash", "google/gemini-2.0-flash"],
+        generate_text=lambda prompt, model_name=None, stream=False: llamadas.append(model_name) or "ok")
+    colab = types.ModuleType("google.colab")
+    colab.ai = ai
+    google = sys.modules.get("google") or types.ModuleType("google")
+    monkeypatch.setitem(sys.modules, "google", google)
+    monkeypatch.setattr(google, "colab", colab, raising=False)
+    monkeypatch.setitem(sys.modules, "google.colab", colab)
+    monkeypatch.setitem(sys.modules, "google.colab.ai", ai)
+    assert wiki.llm_gemini("auto")("hola") == "ok" and llamadas == ["google/gemini-2.5-flash"]
+    assert wiki.llm_gemini("google/gemini-2.5-flash-lite")("x") == "ok" and llamadas[-1].endswith("lite")
+    assert wiki.elegir_llm().nombre.startswith("Gemini")

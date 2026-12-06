@@ -64,6 +64,7 @@ Las secciones marcadas con ⭐ **Opcional** se pueden saltar si no hay tiempo.
 |---|---|---|---|
 | E1 | Ajuste por instrucciones (SFT) en miniatura: de «modelo base» a «asistente» con 30 pares sobre el Quijote y el Lazarillo | ≈ 10 min | [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DrKroll/llm-humanidades-salamanca/blob/main/notebooks/extras/E1_instrucciones_sft.ipynb) |
 | E2 | Ajuste de **estilo**: escribir «como Calderón» (LoRA con versos, sin preguntas) | ≈ 10 min | [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DrKroll/llm-humanidades-salamanca/blob/main/notebooks/extras/E2_calderon_estilo.ipynb) |
+| E3 | **Wiki LLM** (patrón de Karpathy): Gemini de Colab escribe un wiki Markdown con citas comprobables desde tu bibliografía o desde el TEI; `lint`, muestreo manual, exportación a Obsidian. Sin GPU | ≈ 40 min | [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DrKroll/llm-humanidades-salamanca/blob/main/notebooks/extras/E3_wiki_llm.ipynb) |
 
 ## 📝 Usar tus propios textos
 
@@ -85,12 +86,13 @@ llm-humanidades-salamanca/
 │   ├── qa/                  ← pares pregunta-respuesta para el extra E1
 │   ├── calderon/tei/        ← 166 obras de Calderón en TEI-XML
 │   ├── teatro/<autor>/      ← 522 obras más del Siglo de Oro (25 autores; Lope, Mira, Moreto, Rojas, Tirso...)
+│   ├── wiki_demo/           ← dos fuentes de ejemplo para el extra E3 (wiki LLM)
 │   ├── teatro_indice.csv    ← lista de las 688 obras: autor, título, formato, repo y ruta de origen, edición
 │   └── FUENTES.md           ← procedencia y licencias de los textos
 ├── notebooks/
 │   ├── dia1_python/         ← P1–P3: introducción a Python
 │   ├── taller_llm/          ← 01–04: el taller de LLM
-│   └── extras/              ← E1–E2: opcionales (SFT, estilo)
+│   └── extras/              ← E1–E3: opcionales (SFT, estilo, wiki LLM)
 ├── src/dhllm/               ← el paquete con las funciones del taller (código comentado)
 │   ├── data.py              ← cargar textos, estadísticas, KWIC
 │   ├── tokenizer.py         ← tokenizador BPE y visualización
@@ -100,7 +102,9 @@ llm-humanidades-salamanca/
 │   ├── sft.py               ← ajuste por instrucciones
 │   ├── sampling.py          ← generación: temperatura, top-k, top-p
 │   ├── taller.py            ← funciones de alto nivel que usan los cuadernos 02–04
-│   └── calderon.py          ← leer TEI, buscador BM25 (RAG), preguntas automáticas, grafo de personajes
+│   ├── calderon.py          ← leer TEI, buscador BM25 (RAG), preguntas automáticas, grafo de personajes
+│   └── wiki.py              ← wiki LLM (E3): ingest, query, lint con comprobación de citas, Obsidian
+├── plantillas/wiki/       ← AGENTS.md: esquema del wiki LLM (E3), en español
 ├── backups/                 ← plan B: adaptadores LoRA ya entrenados e índice RAG precalculado
 ├── tools/                   ← scripts que generan los cuadernos (para docentes)
 ├── tests/                   ← pruebas automáticas

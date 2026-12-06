@@ -84,3 +84,7 @@ distribuye sin cambios; los adaptadores entrenados no deben publicarse fuera de 
 
 (Las demás obras de Calderón proceden de las ediciones citadas en sus cabeceras TEI: GRISO/Universidad de
 Navarra–Reichenberger, Biblioteca Castro, Iberoamericana/Vervuert, CANON60, DraCor, ediciones de Simon Kroll y otras.)
+
+## data/wiki_demo/ (extra E3)
+
+Dos textos breves de introducción (`intro_vida_es_sueno.md`, `comedia_nueva.md`) redactados para el taller; licencia MIT como el resto del repositorio. Solo sirven para probar el wiki LLM sin subir nada.

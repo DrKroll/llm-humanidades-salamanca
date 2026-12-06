@@ -37,6 +37,7 @@ Si la GPU se queda sin memoria, 04 repite solo con la mitad de lote.
 |---|---|---|
 | **E1** | Ajuste por instrucciones (SFT) con 30 pares sobre el Quijote y el Lazarillo (antes «05») | ≈ 10′ |
 | **E2** | Ajuste de estilo con versos de Calderón (antes, sección opcional del cuaderno de Calderón) | ≈ 10′ |
+| **E3** | Wiki LLM (Karpathy): Gemini de Colab construye un wiki enlazado con citas a `raw/` (línea o verso); `lint` comprueba las citas, muestreo manual de 5 afirmaciones, ZIP para Obsidian. Comparación ajuste fino / RAG / wiki. No necesita GPU; fuera de Colab usa un LLM falso sin red | ≈ 40′ |
 
 ### Correspondencia con la numeración anterior
 | Antes | Ahora |

@@ -702,6 +702,143 @@ print("DESPUÉS:\\n", generate_hf(modelo, tokenizer, INICIO, max_new_tokens=80))
 """),
 ]
 
+E3 = [
+    md("""
+# E3 · (Extra) Un **wiki que escribe el LLM**: conocimiento que se acumula y se puede comprobar
+
+**Idea** (patrón «LLM Wiki» de Andrej Karpathy): en vez de preguntar cada vez a un modelo o a un buscador,
+dejamos que un LLM **lea nuestras fuentes una vez** y vaya escribiendo un **wiki en Markdown**: una página por
+persona, obra, personaje o concepto, enlazadas entre sí. Cada fuente nueva amplía el wiki; las preguntas buenas
+se guardan como páginas nuevas. El conocimiento **se acumula**.
+
+| Capa | Carpeta | Quién la escribe |
+|---|---|---|
+| Fuentes originales (inmutables) | `raw/` | tú (el programa las pone en solo lectura) |
+| Páginas + `index.md` (catálogo) + `log.md` (diario) | `wiki/` | el LLM |
+| Esquema: reglas, formato de citas | `AGENTS.md` | tú |
+
+**El peligro:** si el LLM se equivoca en una página, el error se copia a las páginas siguientes.
+Por eso aquí **cada afirmación lleva su cita** (`[fuente: raw/archivo#L12 «texto literal»]` o `#v1093` para versos)
+y el programa **comprueba** que la cita exista y que el texto citado esté de verdad en ese sitio.
+
+⏱️ ≈ 40 min · No hace falta GPU: el LLM es **Gemini**, integrado en Colab. Fuera de Colab se usa un
+«LLM falso» sin red que copia frases de la fuente (sirve para ver el mecanismo, no para leer los resúmenes).
+"""),
+    md("""
+## ¿Ajuste fino, RAG o wiki?
+
+| | Ajuste fino (cuadernos 03, E2) | RAG (cuaderno 04) | Wiki LLM (este cuaderno) |
+|---|---|---|---|
+| Qué aporta | **estilo**, formato, tono | **citas** al fragmento recuperado | **conocimiento acumulado** y enlazado |
+| Dónde queda el saber | en los pesos (invisible) | en el corpus; se busca cada vez | en páginas legibles y editables |
+| Puntos fuertes | escribe «como» el corpus | responde con fuentes, sin entrenar | síntesis entre fuentes, se revisa a mano, se abre en Obsidian |
+| Puntos débiles | inventa hechos; no cita | no recuerda ni sintetiza; depende del buscador | los errores se propagan → hay que citar y revisar (`lint`, muestreo) |
+"""),
+    code(SETUP_CODE),
+    md("""
+## 1. Elegir el modelo
+En Colab tienes varios modelos Gemini. `"auto"` elige el *flash* más reciente; también puedes escribir
+un nombre de la lista, p. ej. `"google/gemini-2.5-flash"`.
+"""),
+    code("""
+from dhllm import wiki
+wiki.modelos_disponibles();
+MODELO = "auto"   # o un nombre de la lista de arriba
+llm = wiki.elegir_llm(MODELO)
+"""),
+    md("## 2. Crear el wiki\nSe crean `raw/`, `wiki/` (con `index.md` y `log.md`) y `AGENTS.md`. Lee el esquema: es lo que el LLM recibe con cada tarea."),
+    code("""
+w = wiki.crear_wiki("outputs/mi_wiki", llm)
+w.ver("AGENTS.md")
+"""),
+    md("""
+## 3. Caso A · Tu bibliografía secundaria
+Empezamos con dos fuentes de ejemplo del taller (`data/wiki_demo/`). Después sube **tus** textos
+(`.txt`, `.md` o `.pdf`): artículos, apuntes, capítulos. Cada **ingest** crea o amplía páginas.
+"""),
+    code("""
+fuentes = w.anadir_demo()
+for f in fuentes:
+    w.ingest(f)
+w.ver_indice()
+"""),
+    code("""
+w.ver("Segismundo")
+"""),
+    opcional("""
+**Tus propias fuentes.** Pon `SUBIR = True`, elige los archivos y ejecuta el ingest.
+Respeta los derechos: usa textos que puedas copiar (tuyos, libres o con permiso)."""),
+    code("""
+SUBIR = False
+if SUBIR:
+    for f in wiki.subir_fuentes(w):
+        w.ingest(f)
+"""),
+    md("""
+## 4. Preguntar al wiki (*query*)
+El LLM responde **solo** con las páginas del wiki y conserva sus citas. Con `guardar=True` la respuesta
+se archiva como página nueva: así las consultas también hacen crecer el wiki.
+"""),
+    code("""
+w.query("¿Quién encierra a Segismundo y por qué?", guardar=True);
+"""),
+    md("""
+## 5. Revisar el wiki (*lint*)
+El programa comprueba, sin LLM:
+- **citas rotas**: el archivo, la línea o el verso no existen, o el fragmento «...» no está ahí;
+- **afirmaciones sin fuente**; **enlaces rotos** `[[...]]`; **páginas huérfanas** (nadie las enlaza).
+
+Con `contradicciones=True` además le pide al LLM que busque contradicciones entre páginas.
+"""),
+    code("""
+informe = w.lint(contradicciones=True)
+"""),
+    md("""
+## 6. 🖐️ Ejercicio de muestreo: comprueba 5 afirmaciones a mano
+`lint` solo sabe si la cita **existe**; no sabe si la frase dice **lo mismo** que la fuente.
+Eso lo decides tú. Para cada afirmación: ¿la fuente dice eso? (sí / en parte / no).
+Anota cuántas fallan: si fallan 2 de 5, ¿te fiarías del resto del wiki?
+"""),
+    code("""
+muestra = w.muestreo(5)
+"""),
+    md("""
+## 7. Caso B · Un wiki de teatro a partir del TEI
+Primero un **esqueleto determinista, sin LLM**: una página para *La vida es sueño* y una por personaje
+(papel en el reparto, versos, con quién dialoga según el grafo, primera intervención). Estos datos son
+**exactos**: salen del TEI. Si ya existe una página (p. ej. `Segismundo` del caso A), se amplía.
+"""),
+    code("""
+w.esqueleto_obra("data/calderon/tei/EMOTHE0020_LaVidaEsSueno.xml")
+w.ver("Basilio")
+"""),
+    md("Ahora el LLM añade solo lo que el TEI no da: **resumen** y **motivos**, con una cita de verso detrás de cada frase. Luego volvemos a revisar."),
+    code("""
+w.enriquecer_obra("La vida es sueño")
+w.ver("La vida es sueño", max_chars=5000)
+informe = w.lint()
+"""),
+    md("""
+## 8. Llévate el wiki (Obsidian)
+Descarga el ZIP, descomprímelo y en [Obsidian](https://obsidian.md) elige *Open folder as vault*.
+Los `[[enlaces]]` funcionan y la *Graph view* dibuja el wiki. Las páginas son Markdown: puedes corregirlas a mano.
+"""),
+    code("""
+w.exportar_zip(descargar=True)
+"""),
+    md("""
+> 🔍 **¿Quieres mirar el código?** [`src/dhllm/wiki.py`](../../src/dhllm/wiki.py) y el esquema
+> [`plantillas/wiki/AGENTS.md`](../../plantillas/wiki/AGENTS.md).
+
+## 🖐️ Tu turno
+1. Cambia `MODELO` (p. ej. un modelo *lite*) y repite el ingest: ¿cambian las páginas? ¿Y las citas rotas de `lint`?
+2. Edita `outputs/mi_wiki/AGENTS.md` (p. ej. «una página por motivo literario») y haz ingest de una fuente nueva.
+3. Construye el esqueleto de otra obra: `w.esqueleto_obra("data/calderon/tei/...")`.
+4. **Para pensar:** el wiki está lleno de citas correctas. ¿Basta eso para que sea verdad lo que dice?
+   ¿Quién es el autor de un wiki escrito por un LLM? ¿Lo citarías en un trabajo?
+"""),
+]
+
 # ================================================================ cuadernos finales
 write_notebook(f"{TALLER}/01_preparar_y_explorar_tus_textos.ipynb", [
     md("""
@@ -749,5 +886,6 @@ write_notebook(f"{TALLER}/04_calderon_preguntas.ipynb", N07)
 
 write_notebook("notebooks/extras/E1_instrucciones_sft.ipynb", N05)
 write_notebook("notebooks/extras/E2_calderon_estilo.ipynb", E2)
+write_notebook("notebooks/extras/E3_wiki_llm.ipynb", E3)
 
 build_python_notebooks.main()
