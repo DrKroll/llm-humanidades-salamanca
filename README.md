@@ -79,11 +79,12 @@ Las secciones marcadas con ⭐ **Opcional** se pueden saltar si no hay tiempo.
 ```
 llm-humanidades-salamanca/
 ├── config.yaml              ← todos los ajustes del taller (en español, comentados)
+├── soup_calderon.yaml       ← prueba de ajuste fino con Soup y Qwen (ver data/qa/LEEME.md)
 ├── data/
 │   ├── sample/              ← corpus de ejemplo: Quijote (Parte I) y Lazarillo (dominio público)
 │   ├── gutenberg/           ← Quijote completo tal como lo ofrece Gutenberg (para P3)
 │   ├── mis_textos/          ← aquí van tus textos
-│   ├── qa/                  ← pares pregunta-respuesta para el extra E1
+│   ├── qa/                  ← pares pregunta-respuesta: extra E1 y Calderón (565 pares, ver su LEEME.md)
 │   ├── calderon/tei/        ← 166 obras de Calderón en TEI-XML
 │   ├── teatro/<autor>/      ← 522 obras más del Siglo de Oro (25 autores; Lope, Mira, Moreto, Rojas, Tirso...)
 │   ├── wiki_demo/           ← dos fuentes de ejemplo para el extra E3 (wiki LLM)

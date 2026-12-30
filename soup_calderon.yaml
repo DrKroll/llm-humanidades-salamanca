@@ -1,0 +1,26 @@
+# Prueba de ajuste fino con Soup (https://github.com/MakazhanAlpamys/soup) sobre el teatro de Calderón.
+# Instrucciones: data/qa/LEEME.md. Ejecutar siempre desde la raíz del repositorio.
+
+base: Qwen/Qwen2.5-1.5B-Instruct   # más rápido, pero peor español: Qwen/Qwen2.5-0.5B-Instruct
+task: sft
+
+data:
+  train: ./data/qa/soup/train.jsonl
+  format: chatml
+  val_split: 0.1        # Soup reserva el 10 % final para vigilar el sobreajuste
+  max_length: 512
+
+training:
+  epochs: 4
+  lr: 2e-4
+  batch_size: 4
+  gradient_accumulation_steps: 2
+  quantization: none    # si falta memoria en la GPU: 4bit
+  logging_steps: 10
+  lora:
+    r: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules: auto
+
+output: ./outputs/soup_calderon

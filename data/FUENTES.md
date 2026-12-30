@@ -17,6 +17,10 @@ cabecera ni el pie de Gutenberg, como permite su licencia. Más información:
 
 `qa/ejemplo_preguntas_respuestas.jsonl`: 30 pares pregunta-respuesta redactados para este taller (licencia MIT, como el resto del repositorio).
 
+`qa/calderon_interpretacion.jsonl` y `qa/soup/`: 565 pares sobre el teatro de Calderón, redactados con IA (Claude) a partir de los
+textos TEI y de estudios críticos (sin copiar pasajes de los estudios); solo citan versos sueltos de las obras. Licencia MIT.
+Más información en `qa/LEEME.md`.
+
 ---
 
 # Teatro del Siglo de Oro (`calderon/tei/` y `teatro/`)
